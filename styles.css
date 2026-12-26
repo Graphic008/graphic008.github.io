@@ -260,8 +260,27 @@ h2{font-weight:800;font-stretch:125%;letter-spacing:-.035em;line-height:.95;text
 }
 @keyframes pop{from{opacity:1;scale:.7}to{opacity:0;scale:1.9}}
 
-/* ---- liquid cursor: inverts whatever is under it, so it shows on every colour ---- */
-.liquid{position:fixed;inset:0;width:100%;height:100%;z-index:200;pointer-events:none;mix-blend-mode:difference}
+/* ---- liquid glass cursor: drawn at its largest size (192px) and scaled down, so growing stays smooth ---- */
+.lens,.pip,.bead{position:fixed;left:0;top:0;pointer-events:none;z-index:200}
+.lens{--s:.001;width:192px;height:192px;margin:-96px 0 0 -96px;transform:scale(0);will-change:transform}
+.lens i,.lens u,.lens b,.lens b::before,.lens b::after{position:absolute;inset:0;border-radius:50%}
+.lens i{-webkit-backdrop-filter:blur(5px) saturate(1.6) brightness(1.05);backdrop-filter:blur(5px) saturate(1.6) brightness(1.05);-webkit-mask:radial-gradient(closest-side,transparent 66%,#000 90%);mask:radial-gradient(closest-side,transparent 66%,#000 90%)}
+.lens.bends i{-webkit-backdrop-filter:url(#lens) saturate(1.35) contrast(1.04);backdrop-filter:url(#lens) saturate(1.35) contrast(1.04);-webkit-mask:none;mask:none}
+/* smooths the bent pixels near the rim, leaving the middle sharp */
+.lens.bends u{-webkit-backdrop-filter:blur(1.3px);backdrop-filter:blur(1.3px);-webkit-mask:radial-gradient(closest-side,transparent 52%,#000 74%);mask:radial-gradient(closest-side,transparent 52%,#000 74%)}
+/* body of the glass: clear in the middle, shaded where the edge turns away, light pooling at the bottom.
+   line widths are divided by the scale so they stay crisp at every size */
+.lens b{--px:calc(1px / var(--s));--lit:1;--edge:20 28 40;
+  background:radial-gradient(46% 26% at 66% 91%,rgb(255 255 255/calc(.5*var(--lit))),transparent 75%),radial-gradient(closest-side,transparent 70%,rgb(var(--edge)/.07) 86%,rgb(var(--edge)/.24));
+  box-shadow:inset 0 0 calc(var(--px)*3) rgb(255 255 255/calc(.6*var(--lit))),0 0 0 calc(var(--px)*.6) rgb(var(--edge)/.24),0 4px 10px rgb(20 28 40/.12),0 18px 38px rgb(20 28 40/.24)}
+/* window reflection: a crescent on the upper left */
+.lens b::before{content:"";inset:8px;background:linear-gradient(140deg,rgb(255 255 255/calc(.95*var(--lit))),rgb(255 255 255/0) 42%);-webkit-mask:radial-gradient(circle at 55% 57%,transparent 84px,#000 92px);mask:radial-gradient(circle at 55% 57%,transparent 84px,#000 92px)}
+/* polished rim: bright where the light enters and leaves, thin in between */
+.lens b::after{content:"";background:conic-gradient(from 315deg,#fff,rgb(255 255 255/.25) 17%,rgb(255 255 255/.15) 32%,#fff 50%,rgb(255 255 255/.15) 68%,rgb(255 255 255/.25) 83%,#fff);--w:calc(var(--px)*1.8);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - var(--w)),#000 calc(100% - var(--w)*.6));mask:radial-gradient(closest-side,transparent calc(100% - var(--w)),#000 calc(100% - var(--w)*.6))}
+[data-theme=dark] .lens b{--lit:.55;--edge:0 0 0;box-shadow:inset 0 0 calc(var(--px)*4) rgb(255 255 255/.28),0 4px 10px rgb(0 0 0/.3),0 18px 38px rgb(0 0 0/.5)}
+/* the exact point you click with */
+.pip{width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#fff;mix-blend-mode:difference;transform:scale(0)}
+.bead{border-radius:50%;background:radial-gradient(circle at 32% 26%,#fff,rgb(255 255 255/.25) 55%,rgb(20 28 40/.16));box-shadow:0 0 0 .75px rgb(20 28 40/.22),0 2px 6px rgb(20 28 40/.18)}
 .liquid-on,.liquid-on body *{cursor:none!important}
 .liquid-on dialog,.liquid-on dialog *{cursor:auto!important}
 [tabindex="-1"]:focus{outline:none}
@@ -361,3 +380,33 @@ h2{font-weight:800;font-stretch:125%;letter-spacing:-.035em;line-height:.95;text
   .coach b,.coach p{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
   .coach div{gap:2px;flex-wrap:nowrap}
 }
+
+/* ==== EASTER EGG: the H as a basketball hoop (play.js) ==== */
+.nav-mark{transform-origin:0 0;transition:background-color .3s,box-shadow .3s,scale .8s cubic-bezier(.3,1.5,.5,1),border-radius .5s var(--ease)}
+.nav .nav-mark{transform-origin:0 0}
+.hooped .nav .nav-mark{scale:var(--board,1.5);border-radius:9px;background:var(--paper);box-shadow:inset 0 0 0 2px var(--ink),0 10px 30px -10px rgb(10 14 14/.4)}
+[data-theme=dark].hooped .nav .nav-mark{background:rgb(22 24 25/.8);box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.75),0 10px 30px -8px #000}
+.court{position:fixed;inset:0;width:100%;height:100%;z-index:150;pointer-events:none;opacity:0;transition:opacity .4s}
+.court.in{opacity:1}
+.ball{position:fixed;left:0;top:0;z-index:151;translate:-50% -50%;padding:0;border:0;border-radius:50%;background:none;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}
+.ball:active{cursor:grabbing}
+.tip{position:fixed;z-index:149;translate:-50% 0;display:flex;align-items:center;gap:6px;width:max-content;max-width:min(430px,calc(100% - 24px));padding:10px 8px 10px 20px;border-radius:22px;background:var(--ink);color:var(--paper);font-size:16px;line-height:1.35;box-shadow:0 18px 44px -14px rgb(0 0 0/.45);opacity:0;scale:.86;visibility:hidden;transition:opacity .25s,scale .5s cubic-bezier(.3,1.5,.5,1),visibility 0s .3s}
+.tip.in{opacity:1;scale:1;visibility:visible;transition-delay:0s}
+.tip.in.away{opacity:0;scale:.94;pointer-events:none}
+.tip b{font-weight:750}
+.tip a{display:inline-block;padding:4px 0;font-weight:700;text-underline-offset:3px}
+.tip button{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;display:grid;place-items:center}
+.tip button:hover{background:rgb(128 128 128/.3)}
+.tip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.tip :focus-visible{outline-color:currentColor;outline-offset:-3px}
+/* the page steps back while the game is on: colours drain and fade, so the hoop, ball and band stand out */
+.fade{position:fixed;inset:0;z-index:99;opacity:0;transition:opacity .6s ease;background:rgb(233 235 237/.8);-webkit-backdrop-filter:grayscale(1);backdrop-filter:grayscale(1);touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.fade.in{opacity:1}
+[data-theme=dark] .fade{background:rgb(12 13 14/.8)}
+@keyframes stepback{from{opacity:1}}
+.hooped .nav:not(.open)>:is(nav,.theme,.burger){opacity:.3;animation:stepback .6s ease}
+/* while aiming, the ball is the cursor */
+.aiming :is(.lens,.pip){visibility:hidden}
+.aiming body{user-select:none;-webkit-user-select:none}
+/* never over the open menu */
+html:has(.nav.open) :is(.court,.ball,.tip,.fade){visibility:hidden}

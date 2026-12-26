@@ -352,73 +352,78 @@ $$('.compare').forEach(c => {
   addEventListener('popstate', stop);
 })();
 
-/* ---- Liquid cursor: a drop that stretches into a tail, wobbles, swells over links and splashes on click ---- */
+/* ---- Liquid glass cursor: a clear lens that bends the page at its rim, stretches as it moves,
+   and swells slowly to six times its size when it rests in one place ---- */
 (() => {
   if (calm || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
-  const cv = document.createElement('canvas'), g = cv.getContext('2d'), root = document.documentElement;
-  cv.className = 'liquid'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
-  const N = 16, SMALL = 9, BIG = 34, HOT = 'a,button,input,label,.wordmark,.card,.wheel,[role=slider]';
-  const tail = Array.from({ length: N }, () => ({ x: 0, y: 0 }));
-  let mx = 0, my = 0, on = false, hot = 0, r = 0, rv = 0, sx = 0, sy = 0, wob = 0, px = 0, py = 0, shed = 0, last = 0, awake = false, drops = [], box = null, dpr = 1;
-  const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; box = null; wake(); };
-  const dot = (x, y, q) => { g.beginPath(); g.arc(x, y, Math.max(q, 0), 0, 7); g.fill(); };
-  // two circles joined by their outer tangents, so the tail reads as one body of liquid
-  const join = (a, b, ra, rb) => {
-    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d < .5 || d <= Math.abs(ra - rb)) return;
-    const t = Math.atan2(dy, dx), o = Math.acos((ra - rb) / d);
-    g.beginPath();
-    g.moveTo(a.x + Math.cos(t + o) * ra, a.y + Math.sin(t + o) * ra); g.lineTo(b.x + Math.cos(t + o) * rb, b.y + Math.sin(t + o) * rb);
-    g.lineTo(b.x + Math.cos(t - o) * rb, b.y + Math.sin(t - o) * rb); g.lineTo(a.x + Math.cos(t - o) * ra, a.y + Math.sin(t - o) * ra);
-    g.fill();
-  };
-  const splash = (x, y, n, speed) => { for (let i = 0; i < n && drops.length < 40; i++) { const a = Math.random() * 6.283, s = speed * (.45 + Math.random()); drops.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 2.5 + Math.random() * 4.5 }); } };
+  const root = document.documentElement;
+  const SMALL = 16, HOVER = 25, REST = SMALL * 6, WAIT = 2000, GROW = 5.6, SHRINK = .8, HOT = 'a,button,input,label,.wordmark,[role=slider]', PLAIN = '.card,.wheel,.film,input[type=range]';
+  const lens = document.createElement('div'), pip = document.createElement('div');
+  lens.className = 'lens'; lens.innerHTML = '<i></i><u></u><b></b>'; pip.className = 'pip';
+  lens.setAttribute('aria-hidden', 'true'); pip.setAttribute('aria-hidden', 'true');
+  document.body.append(lens, pip);
+
+  // Chromium can bend the page itself, so give it a real lens map. Other browsers get a soft frosted rim (see styles.css).
+  if (navigator.userAgentData) {
+    const S = REST * 2, c = document.createElement('canvas'), g = c.getContext('2d'), m = g.createImageData(S, S);
+    c.width = c.height = S;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const dx = (x + .5) / REST - 1, dy = (y + .5) / REST - 1, t = Math.hypot(dx, dy), e = clamp((t - .5) / .5, 0, 1), i = (y * S + x) * 4;
+      const pull = t && t <= 1.03 ? (.13 * t + .72 * e * e * e) / t : 0;
+      m.data[i] = 127.5 - dx * pull * 127.5; m.data[i + 1] = 127.5 - dy * pull * 127.5; m.data[i + 2] = 128; m.data[i + 3] = 255;
+    }
+    g.putImageData(m, 0, 0);
+    // red, green and blue bend by slightly different amounts, like the edge of real glass
+    const pass = (k, scale, row) => `<feDisplacementMap in="SourceGraphic" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G" result="d${k}"/><feColorMatrix in="d${k}" values="${row}" result="${k}"/>`;
+    const svg = document.createElement('div');
+    svg.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lens" x="0" y="0" width="${S}" height="${S}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feImage href="${c.toDataURL()}" x="0" y="0" width="${S}" height="${S}" preserveAspectRatio="none" result="map"/>
+      ${pass('r', 95, '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0')}${pass('g', 90, '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0')}${pass('b', 85, '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0')}
+      <feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen"/></filter></svg>`;
+    document.body.append(svg.firstChild); lens.classList.add('bends');
+  }
+
+  let mx = 0, my = 0, px = 0, py = 0, ax = 0, ay = 0, sx = 0, sy = 0, r = 0, rv = 0, hot = 0, grown = 0, on = false, resting = false, awake = false, last = 0, timer = 0;
   const frame = now => {
     const dt = Math.min((now - last) / 1000, .04) || .016; last = now;
+    grown = clamp(grown + (resting && on ? dt / GROW : -dt / SHRINK), 0, 1);
+    const base = on ? hot || SMALL : 0, want = base + (on ? REST - base : 0) * (.5 - Math.cos(grown * Math.PI) / 2);
     // radius on a loose spring gives the jelly overshoot
-    const want = on ? hot || SMALL : 0;
-    rv += ((want - r) * 260 - rv * 17) * dt; r = Math.max(r + rv * dt, 0);
+    rv += ((want - r) * 260 - rv * 19) * dt; r = Math.max(r + rv * dt, 0);
     const f = 1 - Math.exp(-dt * 14);
     sx += ((mx - px) / dt - sx) * f; sy += ((my - py) / dt - sy) * f; px = mx; py = my;
-    const speed = Math.hypot(sx, sy);
-    wob += (Math.min(speed / 5000, .14) + Math.min(Math.abs(rv) / 2600, .16) - wob) * (1 - Math.exp(-dt * 7));
-    tail[0].x = mx; tail[0].y = my;
-    const k = 1 - Math.exp(-dt * 46);
-    for (let i = 1; i < N; i++) { tail[i].x += (tail[i - 1].x - tail[i].x) * k; tail[i].y += (tail[i - 1].y - tail[i].y) * k; }
-    if (on && speed > 1500 && now - shed > 70) { shed = now; const e = tail[N - 3]; drops.push({ x: e.x, y: e.y, vx: sx * .05 + (Math.random() - .5) * 90, vy: sy * .05 + (Math.random() - .5) * 90, r: 2 + Math.random() * 3 }); }
-    drops.forEach(d => { const drag = Math.exp(-dt * 5); d.vx *= drag; d.vy *= drag; d.x += d.vx * dt; d.y += d.vy * dt; d.r -= dt * 8; });
-    drops = drops.filter(d => d.r > .3);
-
-    // paint, clearing only what was painted last time
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (box) g.clearRect(box[0], box[1], box[2] - box[0], box[3] - box[1]);
-    g.fillStyle = '#fff';
-    const base = Math.min(r, SMALL * 1.5), rad = i => base * Math.pow(1 - i / N, .8);
-    for (let i = 1; i < N; i++) { dot(tail[i].x, tail[i].y, rad(i)); join(tail[i - 1], tail[i], rad(i - 1), rad(i)); }
-    const st = Math.min(speed / 4200, .38), dir = Math.atan2(sy, sx);
-    g.save(); g.translate(mx, my); g.rotate(dir); g.scale(1 + st, 1 - st * .55); g.beginPath();
-    for (let i = 0; i <= 48; i++) {
-      const a = i / 48 * Math.PI * 2, q = r * (1 + wob * (Math.sin(a * 3 + now / 130) * .6 + Math.sin(a * 2 - now / 170) * .7 + Math.sin(a * 5 + now / 90) * .2));
-      g.lineTo(Math.cos(a) * q, Math.sin(a) * q);
-    }
-    g.fill(); g.restore();
-    drops.forEach(d => dot(d.x, d.y, d.r));
-    const all = [...tail, ...drops], pad = r * 1.7 + 14;
-    box = [Math.min(...all.map(p => p.x)) - pad, Math.min(...all.map(p => p.y)) - pad, Math.max(...all.map(p => p.x)) + pad, Math.max(...all.map(p => p.y)) + pad];
-
-    const end = tail[N - 1], calmNow = Math.hypot(end.x - mx, end.y - my) < .3 && Math.abs(want - r) < .1 && Math.abs(rv) < 1 && wob < .002 && !drops.length;
-    if (calmNow) awake = false; else requestAnimationFrame(frame); // sleep when nothing moves
+    const speed = Math.hypot(sx, sy), st = Math.min(speed / 3600, .5), dir = Math.atan2(sy, sx), s = Math.max(r / REST, .001);
+    // stretch along the direction of travel, trailing a little behind the point, and keep the highlight upright
+    const back = r * st * .55;
+    lens.style.setProperty('--s', s.toFixed(4));
+    lens.style.transform = `translate3d(${mx - Math.cos(dir) * back}px,${my - Math.sin(dir) * back}px,0) rotate(${dir}rad) scale(${s * (1 + st)},${s * (1 - st * .5)}) rotate(${-dir}rad)`;
+    pip.style.transform = `translate3d(${mx}px,${my}px,0) scale(${on ? 1 : 0})`;
+    const still = Math.abs(want - r) < .05 && Math.abs(rv) < .5 && speed < 2 && grown === (resting && on ? 1 : 0);
+    if (still) awake = false; else requestAnimationFrame(frame); // sleep when nothing moves
   };
   const wake = () => { if (!awake) { awake = true; last = performance.now(); requestAnimationFrame(frame); } };
+  // start the two seconds again
+  const stir = () => { resting = false; ax = mx; ay = my; clearTimeout(timer); timer = setTimeout(() => { resting = true; wake(); }, WAIT); };
+  const leave = () => { on = resting = false; clearTimeout(timer); wake(); };
+  const bead = (x, y, vx, vy, q) => {
+    const d = document.createElement('div'); d.className = 'bead'; d.style.width = d.style.height = q * 2 + 'px'; document.body.append(d);
+    d.animate([{ transform: `translate(${x - q}px,${y - q}px) scale(1)` }, { transform: `translate(${x - q + vx}px,${y - q + vy}px) scale(0)` }], { duration: 620, easing: 'cubic-bezier(.15,.7,.3,1)' }).finished.finally(() => d.remove());
+  };
   addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse') { on = false; root.classList.remove('liquid-on'); return wake(); }
+    if (e.pointerType !== 'mouse') { root.classList.remove('liquid-on'); return leave(); }
     mx = e.clientX; my = e.clientY;
-    if (!on) { on = true; px = mx; py = my; tail.forEach(p => { p.x = mx; p.y = my; }); root.classList.add('liquid-on'); }
+    if (!on) { on = true; px = mx; py = my; root.classList.add('liquid-on'); stir(); }
+    else if (Math.hypot(mx - ax, my - ay) > 4) stir(); // a tiny hand tremble still counts as resting
     wake();
   }, { passive: true });
-  document.addEventListener('pointerover', e => { const t = e.target.closest?.(HOT); hot = t && (t.matches('.card,.wheel,.film,input[type=range]') ? 15 : BIG); wake(); });
-  addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { rv -= hot === BIG ? 420 : 150; splash(mx, my, 9, 330); wake(); } });
-  document.documentElement.addEventListener('pointerleave', () => { on = false; wake(); });
-  addEventListener('resize', size); size();
+  document.addEventListener('pointerover', e => { const t = e.target.closest?.(HOT); hot = t && !t.matches(PLAIN) && !t.closest('.wheel') ? HOVER : 0; wake(); });
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') return;
+    rv -= 190; stir(); wake();
+    for (let i = 0; i < 7; i++) { const a = Math.random() * 6.283, d = 34 + Math.random() * 44; bead(mx, my, Math.cos(a) * d, Math.sin(a) * d, 3 + Math.random() * 4); }
+  });
+  addEventListener('scroll', () => { if (on) { stir(); wake(); } }, { passive: true });
+  root.addEventListener('pointerleave', leave);
 })();
 
 /* ---- Light and dark theme: the new theme opens as a circle from the switch ---- */
@@ -484,4 +489,37 @@ $$('.compare').forEach(c => {
   btn.addEventListener('click', () => { close(); tip.hidden = true; });
   $('.burger').addEventListener('click', close);
   setTimeout(show, calm ? 600 : 2400); // let the opening animation land first
+})();
+
+/* ---- Easter egg: the H turns into a basketball hoop (see play.js). It starts
+   - when nobody has touched the page for 40 seconds,
+   - 5 seconds after reaching the very end of the page,
+   - or straight away with a click on the H. The first two happen once each, and never after the game was closed. ---- */
+(() => {
+  if (calm) return;
+  const nav = $('.nav'), root = document.documentElement, IDLE = 40000, END = 5000;
+  let asked = false, idle = 0, end = 0, idleDone = false, endDone = false;
+  const play = () => {
+    // one thing at a time: the dark mode tip closes first
+    if (nav.classList.contains('coached')) dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    if (asked) return window.hoop?.start(); asked = true;
+    const s = document.createElement('script'); s.src = 'play.js?v=27'; document.body.append(s);
+  };
+  const playing = () => root.classList.contains('hooped');
+  const closed = () => { try { return sessionStorage.getItem('hoop'); } catch { return null; } };
+  const busy = () => document.hidden || playing() || nav.classList.contains('open') || document.querySelector('dialog[open]') || document.querySelector('.drag');
+
+  const still = () => { if (idleDone || closed()) return; if (busy()) return stir(); idleDone = true; window.hoopKeys = false; play(); };
+  const stir = () => { clearTimeout(idle); if (!idleDone) idle = setTimeout(still, IDLE); };
+  for (const t of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'touchmove', 'scroll']) addEventListener(t, stir, { passive: true });
+  document.addEventListener('visibilitychange', stir); stir();
+
+  const atEnd = () => scrollY > 200 && scrollY + innerHeight >= root.scrollHeight - 6;
+  const arrived = () => { end = 0; if (endDone || closed() || !atEnd()) return; if (busy()) { end = setTimeout(arrived, 1500); return; } endDone = true; window.hoopKeys = false; play(); };
+  addEventListener('scroll', () => {
+    if (endDone) return;
+    if (!atEnd()) { clearTimeout(end); end = 0; } else if (!end) end = setTimeout(arrived, END);
+  }, { passive: true });
+
+  $('.nav-mark').addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; window.hoopKeys = !e.detail; play(); });
 })();
