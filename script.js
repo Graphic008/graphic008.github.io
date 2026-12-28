@@ -266,7 +266,7 @@ $$('.compare').forEach(c => {
   say.innerHTML = say.textContent.split(' ').map(w => `<i>${w}</i>`).join(' ');
   const words = $$('i', say), pars = $$('[data-par]');
   const run = () => {
-    $('.nav').classList.toggle('clear', $('.features').getBoundingClientRect().top > 80);
+    $('.nav').classList.toggle('clear', $('.about').getBoundingClientRect().top > innerHeight * .8);
     const vh = innerHeight, r = say.getBoundingClientRect();
     const k = calm ? 1 : clamp((vh * .85 - r.top) / (r.height + vh * .3), 0, 1);
     words.forEach((w, i) => w.classList.toggle('on', i < k * words.length + .001));
@@ -494,7 +494,7 @@ $$('.compare').forEach(c => {
 /* ---- Easter egg: the H turns into a basketball hoop (see play.js). It starts
    - when nobody has touched the page for 40 seconds,
    - 5 seconds after reaching the very end of the page,
-   - or straight away with a click on the H. The first two happen once each, and never after the game was closed. ---- */
+   - or straight away with a click on the H or on the button beside Email me. The first two happen once each, and never after the game was closed. ---- */
 (() => {
   if (calm) return;
   const nav = $('.nav'), root = document.documentElement, IDLE = 40000, END = 5000;
@@ -503,7 +503,7 @@ $$('.compare').forEach(c => {
     // one thing at a time: the dark mode tip closes first
     if (nav.classList.contains('coached')) dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     if (asked) return window.hoop?.start(); asked = true;
-    const s = document.createElement('script'); s.src = 'play.js?v=27'; document.body.append(s);
+    const s = document.createElement('script'); s.src = 'play.js?v=32'; document.body.append(s);
   };
   const playing = () => root.classList.contains('hooped');
   const closed = () => { try { return sessionStorage.getItem('hoop'); } catch { return null; } };
@@ -521,5 +521,7 @@ $$('.compare').forEach(c => {
     if (!atEnd()) { clearTimeout(end); end = 0; } else if (!end) end = setTimeout(arrived, END);
   }, { passive: true });
 
+  const chill = $('.chill'); chill.hidden = false; // stays hidden for visitors who turned animations off
+  chill.addEventListener('click', e => { window.hoopKeys = !e.detail; play(); });
   $('.nav-mark').addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; window.hoopKeys = !e.detail; play(); });
 })();

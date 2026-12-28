@@ -176,6 +176,13 @@ h2{font-weight:800;font-stretch:125%;letter-spacing:-.035em;line-height:.95;text
 .ask p{font-size:clamp(18px,1.5vw,22px);max-width:32ch}
 .big{margin-top:26px;font-size:clamp(17px,1.4vw,21px);padding:19px 32px}
 .big:hover{padding-inline:40px}
+/* two buttons side by side: email first, the game second */
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.acts .big{margin-top:0}
+.contact .acts .chill.btn{font-family:inherit;cursor:pointer;background:none;color:var(--ink);border:0;box-shadow:inset 0 0 0 2px var(--ink)}
+.contact .acts .chill.btn:hover{background:var(--ink);color:var(--paper);padding-inline:32px;box-shadow:inset 0 0 0 2px var(--ink)}
+.chill[hidden]{display:none}
+@media(max-width:480px){.acts{gap:8px}.acts .big.btn,.acts .big.btn:hover,.contact .acts .chill.btn:hover{padding-inline:20px;font-stretch:100%}}
 .ask .reach{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:22px;max-width:none;font-size:17px;font-weight:600}
 .reach a{padding:6px 0;text-underline-offset:5px;text-decoration-thickness:1.5px}
 .hello{display:block;width:100%;height:clamp(110px,25vw,42svh);margin:auto 0 clamp(24px,3vw,44px);padding-top:0;translate:0 8px}
@@ -382,31 +389,50 @@ h2{font-weight:800;font-stretch:125%;letter-spacing:-.035em;line-height:.95;text
 }
 
 /* ==== EASTER EGG: the H as a basketball hoop (play.js) ==== */
-.nav-mark{transform-origin:0 0;transition:background-color .3s,box-shadow .3s,scale .8s cubic-bezier(.3,1.5,.5,1),border-radius .5s var(--ease)}
 .nav .nav-mark{transform-origin:0 0}
-.hooped .nav .nav-mark{scale:var(--board,1.5);border-radius:9px;background:var(--paper);box-shadow:inset 0 0 0 2px var(--ink),0 10px 30px -10px rgb(10 14 14/.4)}
-[data-theme=dark].hooped .nav .nav-mark{background:rgb(22 24 25/.8);box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.75),0 10px 30px -8px #000}
+.hooped .nav .nav-mark{pointer-events:none;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1.4px #101111;transition:border-radius .5s var(--ease)}
+[data-theme=dark].hooped .nav .nav-mark{background:#000;box-shadow:inset 0 0 0 1.2px #F4F5F5;-webkit-backdrop-filter:none;backdrop-filter:none}
+.hooped .nav:not(.open)>:is(nav,.theme,.burger){visibility:hidden}
+/* the stage: pure white or pure black */
+.fade{position:fixed;inset:-4px;z-index:99;opacity:0;transition:opacity .5s ease;background:#fff;touch-action:none;-webkit-tap-highlight-color:transparent}
+[data-theme=dark] .fade{background:#000}
+.fade.in,.court.in,.tally.in,.hud.in{opacity:1}
 .court{position:fixed;inset:0;width:100%;height:100%;z-index:150;pointer-events:none;opacity:0;transition:opacity .4s}
-.court.in{opacity:1}
+/* the score: an outline that fills up with every goal */
+.tally{position:fixed;z-index:99;left:62%;top:39%;translate:-50% -50%;display:grid;pointer-events:none;opacity:0;transition:opacity .5s;font-weight:850;font-stretch:125%;font-size:min(50vh,36vw);line-height:.78;letter-spacing:-.06em;color:var(--ink)}
+.tally span{grid-area:1/1;text-align:center}
+.tally span:first-child{color:transparent;-webkit-text-stroke:2px rgb(var(--ink-rgb)/.28)}
+[data-theme=dark] .tally span:first-child{-webkit-text-stroke-color:rgb(255 255 255/.34)}
+.tally span:nth-child(2){transition:clip-path .8s cubic-bezier(.3,1.3,.5,1)}
+.tally small{grid-area:2/1;text-align:center;font-size:clamp(18px,2.2vw,34px);line-height:1;letter-spacing:-.02em;margin-top:.62em}
+.tally.done{color:#E5432A}
+.hud{position:fixed;z-index:152;left:0;right:0;top:0;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:16px max(14px,calc(var(--pad) - 12px));opacity:0;transition:opacity .4s;pointer-events:none}
+.pips{display:flex;gap:clamp(4px,.5vw,8px);margin-right:auto}
+.pips i{width:clamp(12px,1.7vw,24px);aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1.6px rgb(var(--ink-rgb)/.35)}
+[data-theme=dark] .pips i{box-shadow:inset 0 0 0 1.6px rgb(255 255 255/.4)}
+.pips i.on{background:radial-gradient(circle at 34% 28%,#FFC48A,#F98B36 38%,#C24E12);box-shadow:none}
+.pips i:last-child.on{background:radial-gradient(circle at 34% 28%,#FFF6C9,#FFD84A 38%,#D08A00)}
+.hud button{pointer-events:auto;font:650 15px Archivo,sans-serif;min-height:44px;border:0;border-radius:99px;cursor:pointer;color:var(--paper);background:var(--ink);padding:10px 18px;white-space:nowrap;touch-action:manipulation}
+[data-theme=dark] .hud button{color:#000;background:#F4F5F5}
+.hud .snd,[data-theme=dark] .hud .snd{width:44px;padding:0;display:grid;place-items:center;background:none;color:var(--ink)}
+.hud .snd:hover{background:rgb(128 128 128/.16)}
+.snd svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.snd .cross,.snd.off .waves{display:none}
+.snd.off .cross{display:block}
 .ball{position:fixed;left:0;top:0;z-index:151;translate:-50% -50%;padding:0;border:0;border-radius:50%;background:none;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}
-.ball:active{cursor:grabbing}
-.tip{position:fixed;z-index:149;translate:-50% 0;display:flex;align-items:center;gap:6px;width:max-content;max-width:min(430px,calc(100% - 24px));padding:10px 8px 10px 20px;border-radius:22px;background:var(--ink);color:var(--paper);font-size:16px;line-height:1.35;box-shadow:0 18px 44px -14px rgb(0 0 0/.45);opacity:0;scale:.86;visibility:hidden;transition:opacity .25s,scale .5s cubic-bezier(.3,1.5,.5,1),visibility 0s .3s}
+.tip{position:fixed;z-index:151;translate:-50% 0;width:max-content;max-width:min(430px,calc(100% - 24px));padding:13px 22px;border-radius:22px;background:var(--ink);color:var(--paper);font-size:16px;line-height:1.35;text-align:center;text-wrap:balance;opacity:0;scale:.86;visibility:hidden;transition:opacity .25s,scale .5s cubic-bezier(.3,1.5,.5,1),left .5s var(--ease),visibility 0s .3s}
 .tip.in{opacity:1;scale:1;visibility:visible;transition-delay:0s}
 .tip.in.away{opacity:0;scale:.94;pointer-events:none}
 .tip b{font-weight:750}
 .tip a{display:inline-block;padding:4px 0;font-weight:700;text-underline-offset:3px}
-.tip button{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;display:grid;place-items:center}
-.tip button:hover{background:rgb(128 128 128/.3)}
-.tip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .tip :focus-visible{outline-color:currentColor;outline-offset:-3px}
-/* the page steps back while the game is on: colours drain and fade, so the hoop, ball and band stand out */
-.fade{position:fixed;inset:0;z-index:99;opacity:0;transition:opacity .6s ease;background:rgb(233 235 237/.8);-webkit-backdrop-filter:grayscale(1);backdrop-filter:grayscale(1);touch-action:pan-y;-webkit-tap-highlight-color:transparent}
-.fade.in{opacity:1}
-[data-theme=dark] .fade{background:rgb(12 13 14/.8)}
-@keyframes stepback{from{opacity:1}}
-.hooped .nav:not(.open)>:is(nav,.theme,.burger){opacity:.3;animation:stepback .6s ease}
-/* while aiming, the ball is the cursor */
-.aiming :is(.lens,.pip){visibility:hidden}
-.aiming body{user-select:none;-webkit-user-select:none}
+/* a plain pointer while playing: the glass lens would hide the ball */
+.hooped :is(.lens,.pip){visibility:hidden}
+.hooped.liquid-on body *{cursor:default!important}
+.hooped.liquid-on body .hud button{cursor:pointer!important}
+.hooped.liquid-on body .ball{cursor:grab!important}
+.aiming.liquid-on body *{cursor:grabbing!important}
+.hooped body{user-select:none;-webkit-user-select:none}
+@media(max-width:699px){.tally{left:66%;top:38%;font-size:min(30vh,48vw)}.hud{gap:2px;padding:12px 12px}.hud button{padding:10px 14px}}
 /* never over the open menu */
-html:has(.nav.open) :is(.court,.ball,.tip,.fade){visibility:hidden}
+html:has(.nav.open) :is(.court,.ball,.tip,.fade,.tally,.hud){visibility:hidden}
