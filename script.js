@@ -491,7 +491,7 @@ $$('.compare').forEach(c => {
   setTimeout(show, calm ? 600 : 2400); // let the opening animation land first
 })();
 
-/* ---- Easter egg: the H turns into a basketball hoop (see play.js). It starts
+/* ---- Easter egg: a jump and run game opens from the H (see play.js). It starts
    - when nobody has touched the page for 40 seconds,
    - 5 seconds after reaching the very end of the page,
    - or straight away with a click on the H or on the button beside Email me. The first two happen once each, and never after the game was closed. ---- */
@@ -503,10 +503,10 @@ $$('.compare').forEach(c => {
     // one thing at a time: the dark mode tip closes first
     if (nav.classList.contains('coached')) dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     if (asked) return window.hoop?.start(); asked = true;
-    const s = document.createElement('script'); s.src = 'play.js?v=32'; document.body.append(s);
+    const s = document.createElement('script'); s.src = 'play.js?v=302'; document.body.append(s);
   };
   const playing = () => root.classList.contains('hooped');
-  const closed = () => { try { return sessionStorage.getItem('hoop'); } catch { return null; } };
+  const closed = () => { try { return sessionStorage.getItem('hoop2'); } catch { return null; } };
   const busy = () => document.hidden || playing() || nav.classList.contains('open') || document.querySelector('dialog[open]') || document.querySelector('.drag');
 
   const still = () => { if (idleDone || closed()) return; if (busy()) return stir(); idleDone = true; window.hoopKeys = false; play(); };
